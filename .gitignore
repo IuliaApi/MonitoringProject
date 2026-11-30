@@ -1,0 +1,9 @@
+__pycache__/
+*.pyc
+# Local demo state must live outside the clone; ignore accidental copies too.
+linux/state/
+linux/monitor.json
+linux/credentials.json
+linux/test-results.json
+linux/*.war
+linux/*.deb
