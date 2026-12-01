@@ -143,3 +143,17 @@ bash -n linux/install-demo.sh
 These cover route/connection safeguards, identity changes, fresh samples, alarm
 transitions, and restoration after a failed down-phase check. They do not replace
 a clean install or live interface test.
+
+## Container / spare-link notes
+
+Two adapter cases the guard accepts beyond the usual cable:
+
+- A WWAN adapter reports `operstate UNKNOWN` while carrier is up. `guard()`
+  therefore accepts `UNKNOWN` when `/sys/class/net/<if>/carrier` is `1`; a real
+  Ethernet adapter still has to be operationally `UP`.
+- If port 8000 is already taken (common on shared or host-networked hosts),
+  the WebAPI port can be changed in `netxmsd.conf`; `demo.py` reads it from
+  there, and `NXMC_PORT` overrides it for one run.
+
+Neither changes the console: Tomcat keeps `NXMC_SERVER` and the NetXMS server
+port, which is not the WebAPI port.

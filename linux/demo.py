@@ -15,7 +15,22 @@ import urllib.request
 import uuid
 
 STATE = Path('/var/lib/netxms-snmp-demo')
-BASE = 'http://127.0.0.1:8000/v1'
+def _api_port():
+    """WebAPI port: NXMC_PORT, else the Port in the installed netxmsd.conf.
+
+    The installer hardcodes 8000; hosts that already use it (or containers on
+    the host network) need the configured port instead of a constant.
+    """
+    if os.environ.get('NXMC_PORT'):
+        return os.environ['NXMC_PORT']
+    for line in (STATE / 'netxmsd.conf').read_text().splitlines():
+        if line.strip().startswith('Port') and '=' in line:
+            return line.split('=', 1)[1].strip()
+    return '8000'
+
+
+BASE = 'http://127.0.0.1:' + _api_port() + '/v1'
+
 STATUS = '1.3.6.1.2.1.2.2.1.8'
 NAME = '1.3.6.1.2.1.31.1.1.1.1'
 UPTIME = '1.3.6.1.2.1.1.3.0'
@@ -89,7 +104,10 @@ def identity(link, index):
 def guard(main, demo):
     if main['ifindex'] == demo['ifindex'] or main['ifname'] == 'lo' or demo['ifname'] == 'lo':
         raise RuntimeError('Select distinct main and secondary interfaces, excluding loopback.')
-    if main.get('operstate') != 'UP' or demo.get('operstate') != 'UP':
+    # WWAN adapters report operstate UNKNOWN while the link is up; carrier is
+    # the reliable signal there, so accept UNKNOWN only when carrier is 1.
+    demo_carrier = Path('/sys/class/net', demo['ifname'], 'carrier').read_text().strip()
+    if main.get('operstate') != 'UP' or demo.get('operstate') not in ('UP', 'UNKNOWN') or demo_carrier != '1':
         raise RuntimeError('Both interfaces must have carrier and be operationally UP.')
     if not demo.get('physical') or demo.get('master') or demo.get('linkinfo', {}).get('info_kind'):
         raise RuntimeError('Use a dedicated Ethernet adapter (physical or VM-emulated), outside bridges, bonds, and VLANs.')
