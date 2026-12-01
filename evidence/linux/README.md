@@ -13,7 +13,8 @@ Together, the captures show the secondary interface going down and recovering
 while the main link stays up. They come from our local Linux demo. The Windows
 and remote webmon setups have their own documentation.
 
-The same screenshots appear in the final PowerPoint under `slides/`.
+The [final PowerPoint](../../slides/Availability-Monitoring-Windows-Linux.pptx)
+shows the same test on the remote Debian host over SSH.
 Credentials, machine-specific configuration, and raw test results stay outside
 the repository.
 

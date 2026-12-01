@@ -129,6 +129,8 @@ an additional TCP listener on port 199. The NetXMS
 API is configured according to the [vendor API reference](https://www.netxms.org/documentation/adminguide/rest-api.html).
 For a VPS console, forward the web port over your existing authenticated SSH connection:
 `ssh -L 4788:127.0.0.1:4788 user@your-host`, then use the local console URL.
+For the team's live Debian host, use the [access scripts](../access/) to open
+the SSH tunnel. After signing in, select **Dashboards → Linux SNMP Interface Demo**.
 This setup monitors the Linux host itself, not the original project's remote laptop.
 
 ```bash
@@ -170,9 +172,10 @@ that the complete setup still works.
 There are two details to keep in mind when using a different adapter or a shared
 host:
 
-- Some adapters, such as WWAN devices, can report `operstate UNKNOWN` while
-  carrier is up. `guard()` accepts `UNKNOWN` when
-  `/sys/class/net/<if>/carrier` is `1`. The usual Ethernet case is `UP`.
+- A WWAN adapter can report `operstate UNKNOWN` while carrier is up. Both the
+  preflight and recovery checks accept `UNKNOWN` when the kernel reports
+  `LOWER_UP`. The runner still requires a fresh SNMP status of `1` before the
+  test and after recovery.
 - If port 8000 is already taken (common on shared or host-networked hosts),
   the WebAPI port can be changed in `netxmsd.conf`; `demo.py` reads it from
   there, and `NXMC_PORT` overrides it for one run.

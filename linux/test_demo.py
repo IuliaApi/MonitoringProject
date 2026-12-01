@@ -17,11 +17,19 @@ import demo
 class SafetyTests(unittest.TestCase):
     def setUp(self):
         self.main = dict(ifindex=2, ifname='eth0', address='00:11:22:33:44:55', operstate='UP')
-        self.secondary = dict(ifindex=3, ifname='eth1', address='00:11:22:33:44:66', operstate='UP', addr_info=[], physical=True)
+        self.secondary = dict(ifindex=3, ifname='eth1', address='00:11:22:33:44:66', operstate='UP',
+                              flags=['UP', 'LOWER_UP'], addr_info=[], physical=True)
 
     @patch.object(demo, 'command', return_value='[]')
     def test_clean_spare_allowed(self, cmd):
         demo.guard(self.main, self.secondary)
+
+    @patch.object(demo, 'command', return_value='[]')
+    def test_unknown_spare_requires_carrier(self, cmd):
+        wwan = self.secondary | {'operstate': 'UNKNOWN'}
+        demo.guard(self.main, wwan)
+        with self.assertRaisesRegex(RuntimeError, 'carrier'):
+            demo.guard(self.main, wwan | {'flags': ['UP']})
 
     @patch.object(demo, 'command', return_value='[]')
     def test_main_loopback_down_and_bridged_refused(self, cmd):
@@ -119,7 +127,8 @@ class RecoveryTests(unittest.TestCase):
             (state / 'monitor.json').write_text(json.dumps(config))
             with patch.dict(sys.modules, fcntl=fake_fcntl), patch.object(demo, 'STATE', state), \
                  patch.object(demo, 'validate'), patch.object(demo, 'API', return_value=api), \
-                 patch.object(demo, 'links', return_value=[dict(ifindex=3, ifname='eth1', address='mac', operstate='UP')]), \
+                 patch.object(demo, 'links', return_value=[dict(ifindex=3, ifname='eth1', address='mac',
+                                                               operstate='UNKNOWN', flags=['UP', 'LOWER_UP'])]), \
                  patch.object(demo, 'wait_phase', side_effect=[None, RuntimeError('No fresh down samples')]), \
                  patch.object(demo, 'command', side_effect=lambda *args: '' if 'list-units' in args else '/usr/sbin/ip') as cmd:
                 with self.assertRaisesRegex(RuntimeError, 'fresh down'):
@@ -129,6 +138,7 @@ class RecoveryTests(unittest.TestCase):
             recovery = next(i for i, args in enumerate(calls) if 'restore-interface.py' in ' '.join(args) and args[0] == '/usr/bin/python3')
             self.assertLess(down, recovery)
             self.assertTrue(any(args[0] == 'systemd-run' for args in calls[:down]))
+            self.assertTrue(any(args[:2] == ('systemctl', 'stop') for args in calls[recovery + 1:]))
             results = json.loads((state / 'test-results.json').read_text())
             self.assertFalse(results['passed'])
             self.assertTrue(results['adapterRestored'])

@@ -109,13 +109,15 @@ def identity(link, index):
     return {key: link[key] for key in ('ifname', 'ifindex', 'address')} | {'snmpIndex': index}
 
 
+def secondary_link_up(link):
+    # A WWAN adapter can report UNKNOWN while the kernel still reports carrier.
+    return link.get('operstate') in ('UP', 'UNKNOWN') and 'LOWER_UP' in link.get('flags', ())
+
+
 def guard(main, demo):
     if main['ifindex'] == demo['ifindex'] or main['ifname'] == 'lo' or demo['ifname'] == 'lo':
         raise RuntimeError('Select distinct main and secondary interfaces, excluding loopback.')
-    # WWAN adapters report operstate UNKNOWN while the link is up; carrier is
-    # the reliable signal there, so accept UNKNOWN only when carrier is 1.
-    demo_carrier = Path('/sys/class/net', demo['ifname'], 'carrier').read_text().strip()
-    if main.get('operstate') != 'UP' or demo.get('operstate') not in ('UP', 'UNKNOWN') or demo_carrier != '1':
+    if main.get('operstate') != 'UP' or not secondary_link_up(demo):
         raise RuntimeError('Both interfaces must have carrier and be operationally UP.')
     if not demo.get('physical') or demo.get('master') or demo.get('linkinfo', {}).get('info_kind'):
         raise RuntimeError('Use a dedicated Ethernet adapter (physical or VM-emulated), outside bridges, bonds, and VLANs.')
@@ -325,7 +327,8 @@ def run_demo(hold):
                     if changed:
                         command(*restore)
                     current = next((x for x in links() if x['ifindex'] == demo['ifindex']), {})
-                    restored = current.get('operstate') == 'UP' and current.get('address') == demo['address']
+                    restored = (current.get('ifname') == demo['ifname'] and current.get('address') == demo['address']
+                                and secondary_link_up(current))
                     result['adapterRestored'] = restored
                     if scheduled and restored:
                         command('systemctl', 'stop', unit + '.timer')

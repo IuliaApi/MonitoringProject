@@ -42,9 +42,10 @@ The Windows guide records a successful up, down, and recovery test. Our local
 Debian test also passed: the secondary interface changed from `1` (up) to `2`
 (down) and back to `1`, its alarm raised and cleared, and the main link stayed up.
 
-The [Linux screenshots](evidence/linux/) show all three phases. The
-[final PowerPoint](slides/Availability-Monitoring-Windows-Linux.pptx) explains
-both implementations and includes those captures.
+The [VirtualBox screenshots](evidence/linux/) show all three phases of our
+local Debian test. The [final PowerPoint](slides/Availability-Monitoring-Windows-Linux.pptx)
+explains both implementations and shows the same phases from the remote
+Debian demo accessed over SSH.
 
 ## Repository layout
 

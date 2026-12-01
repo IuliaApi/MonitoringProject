@@ -23,6 +23,7 @@ port=$(free_port)
 url="http://127.0.0.1:$port/nxmc/"
 
 printf 'Console: %s\nSign in as admin / demo123. Ctrl+C to disconnect.\n\n' "$url"
+printf 'Then open Dashboards > Linux SNMP Interface Demo.\n'
 if command -v xdg-open >/dev/null 2>&1; then
     ( sleep 2; xdg-open "$url" >/dev/null 2>&1 ) &
 elif command -v open >/dev/null 2>&1; then
