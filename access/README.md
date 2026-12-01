@@ -18,3 +18,11 @@ Credentials for the console: `admin` / `demo123`.
 
 If a local port is busy the scripts pick another one themselves — nothing to
 configure.
+
+## If a port fails to bind
+
+`connect` retries on its own. Windows only: if you want the reservation gone
+for good, in an admin prompt run `net stop winnat`, then
+`netsh int ipv4 set dynamicport tcp start=49152 num=16384`, then
+`net start winnat` — setting the range alone does not clear Hyper-V's existing
+reservations.
