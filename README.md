@@ -1,39 +1,65 @@
-# Availability Monitoring 
-# 420-521-VA | Fall 2026
+# Availability Monitoring
 
-Our team will be using NetXMS to check if our Dell Precision 7680 and one of its network links are up. The scope of the project is to run NetXMS in a Docker container on a Debian VPS and use SNMP to check the laptop (Lenovo ThinkPad X13 Yoga Gen 4). For the demo, we’ll disconnect a secondary link and reconnect it so we can see the change on the dashboard.
+420-521-VA | Fall 2026
 
-# Team
+Our project uses NetXMS and SNMP to monitor a computer and its network interfaces
+on Windows and Linux. We wanted to show that a computer can stay reachable even
+when one of its links fails.
 
-- [Iulia Apintilioaie] - [2391115]
-- [Sam Wilson]         - [2216511]
-- [Matthew Pietracupa] - [2389418]
+For the demo, we disable a dedicated secondary interface while keeping the main
+connection active. The dashboard shows the status change, raises an alarm, and
+clears it after the interface comes back up. NetXMS checks the SNMP values every
+10 seconds, so the display takes a little time to catch up with each change.
 
-# How to Reproduce Our Setup
+## Team
 
-For the native single-PC Windows version, see the [Windows setup and demo](windows/).
-For the native Debian/Ubuntu version, see the [Linux setup and demo](linux/).
-The Debian VPS workflow is below.
+- Iulia Apintilioaie — 2391115
+- Sam Wilson — 2216511
+- Matthew Pietracupa — 2389418
 
-VPS address (Telnet): [100.75.133.39:2222]
+## Run the project
 
-1. Install [Docker and Compose on Debian].
-2. Follow the [NetXMS Docker Compose setup] on the VPS. From the Compose folder, run `docker compose up -d` to start it and `docker compose ps` to check what’s running.
-3. Enable an SNMP agent on the laptop. Make sure the VPS can reach it over a private connection, then add the laptop in NetXMS using its reachable IP address.
-4. Use MIB Explorer to find the secondary adapter’s index. Poll `1.3.6.1.2.1.2.2.1.8.<index>` and add the result to the dashboard alongside the laptop’s status. [NetXMS SNMP setup]
-5. Disconnect the secondary link, wait for the next poll, and check the dashboard. Reconnect it and check that it comes back up. Keep the main connection active so NetXMS can still reach the laptop.
+Choose the guide for what you want to do:
 
-# Repo folders
+- [Windows setup and demo](windows/): install and run the monitoring stack on a
+  Windows 11 PC.
+- [Linux setup and demo](linux/): install and run it on a clean Linux host. We
+  validated Debian 12.15 in VirtualBox; Ubuntu 24.04 still needs a live test.
+- [Connect to the remote demo](access/): use the access scripts to open the
+  existing demo console through an SSH tunnel.
 
-- [`windows/`](windows/) - native Windows SNMP setup, dashboard, and demo
-- [`linux/`](linux/) - native Debian/Ubuntu SNMP setup, dashboard, and protected demo
-- `slides/` - presentation
-- `src/` - scripts
-- `config/` - configs with secrets removed
-- `docs/report/` - final report
-- `docs/plan/` - Lab 7 plan and Lab 9 PDF
-- `evidence/` - screenshots and command output
+The `linux/` folder contains the monitoring implementation. The separate
+`access/linux/` folder contains connection scripts for someone using a Linux
+computer.
 
-# License
+Our original plan used Docker on a Debian VPS to monitor a separate laptop.
+The native demos described above became our reproducible setup. The initial
+plan is still available in [`docs/plan/`](docs/plan/).
 
-Planned license is MIT, it can be found under `LICENSE`.
+## Results and presentation
+
+The Windows guide records a successful up, down, and recovery test. Our local
+Debian test also passed: the secondary interface changed from `1` (up) to `2`
+(down) and back to `1`, its alarm raised and cleared, and the main link stayed up.
+
+The [Linux screenshots](evidence/linux/) show all three phases. The
+[final PowerPoint](slides/Availability-Monitoring-Windows-Linux.pptx) explains
+both implementations and includes those captures.
+
+## Repository layout
+
+- [`windows/`](windows/) — Windows installation, dashboard setup, and demo scripts
+- [`linux/`](linux/) — Linux installation, dashboard setup, demo scripts, and tests
+- [`access/`](access/) — connection scripts for the remote demo
+- [`config/`](config/) — example configuration
+- [`docs/plan/`](docs/plan/) — original project plan
+- [`evidence/`](evidence/) — selected screenshots
+- [`slides/`](slides/) — presentation files
+- [`src/`](src/) — note pointing to the platform-specific scripts
+
+Keep credentials, machine-specific settings, databases, and raw test results
+outside the repository. The platform guides explain where each demo stores them.
+
+## License
+
+This project uses the [MIT license](LICENSE).

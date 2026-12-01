@@ -1,7 +1,7 @@
 # Linux live validation screenshots
 
-Captured during the local Debian 12.15 VirtualBox validation on November 30,
-2026 (Toronto time), using NetXMS 7.0.5 and Net-SNMP 5.9.3.
+We took these screenshots during our Debian 12.15 VirtualBox test on November
+30, 2026 (Toronto time). The demo used NetXMS 7.0.5 and Net-SNMP 5.9.3.
 
 | Screenshot | Observed result |
 | --- | --- |
@@ -9,11 +9,13 @@ Captured during the local Debian 12.15 VirtualBox validation on November 30,
 | [Secondary down](03-secondary-down-alarm.png) | Secondary status 2 and an outstanding threshold alarm; main status remains 1. |
 | [Recovery](04-secondary-recovered.png) | Secondary returns to 1, alarm clears, and threshold raise/rearm events remain visible. |
 
-These captures show the local Linux demo, not the remote webmon deployment or
-the Windows demo. Credentials, machine-specific configuration, and raw test
-results remain outside the repository. The three screenshots are also embedded
-in the final PowerPoint under `slides/`.
+Together, the captures show the secondary interface going down and recovering
+while the main link stays up. They come from our local Linux demo. The Windows
+and remote webmon setups have their own documentation.
 
-The monitoring implementation is in [`linux/`](../../linux/). Scripts in
-[`access/linux/`](../../access/linux/) instead connect a Linux client to the
-remote demo box.
+The same screenshots appear in the final PowerPoint under `slides/`.
+Credentials, machine-specific configuration, and raw test results stay outside
+the repository.
+
+To run this demo, follow the [`linux/` guide](../../linux/). To connect a Linux
+computer to the remote demo box, use [`access/linux/`](../../access/linux/).

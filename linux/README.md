@@ -1,33 +1,42 @@
 # Linux SNMP monitoring demo
 
-Native NetXMS 7.0.x, Net-SNMP, SQLite and the NetXMS web console on one
-**clean Debian 12 or Ubuntu 24.04 host with systemd**. No Docker is required.
-This mirrors the Windows demo: ten-second polling, host SNMP availability,
-main/secondary interface status, alarms, a chart, and recent events.
+This is our Linux version of the Windows monitoring demo. It runs NetXMS 7.0.x,
+Net-SNMP, SQLite, and the web console directly on a **clean Debian 12 or Ubuntu
+24.04 host with systemd**. Docker is not needed.
 
-Live validation passed on Debian 12.15 with NetXMS 7.0.5, Net-SNMP 5.9.3,
-and Tomcat 10.1.60 in VirtualBox (one virtual CPU and 3 GB RAM). The secondary
-interface changed `1 -> 2 -> 1`, its alarm raised and cleared, and the main link
-stayed up. All 13 offline regression checks also passed on Debian. The installer
-also targets Ubuntu 24.04; that path has not yet been live validated.
+The dashboard checks the SNMP agent and two network interfaces every 10 seconds.
+During the test, we disable a spare interface, watch its alarm appear, then
+restore it and check that the alarm clears. The main connection stays active.
+
+We tested this on Debian 12.15 in VirtualBox with one virtual CPU and 3 GB RAM,
+using NetXMS 7.0.5, Net-SNMP 5.9.3, and Tomcat 10.1.60. The secondary interface
+went from up (`1`) to down (`2`) and back to up (`1`), its alarm raised and cleared,
+and the main link stayed up. All 13 offline regression checks also passed on
+Debian. The [screenshots](../evidence/linux/) show the three phases.
+
+The installer also targets Ubuntu 24.04, but we have not completed a live test
+on Ubuntu yet.
 
 ## Install
 
-Use a disposable demo host with a main connection and a dedicated spare Ethernet
-adapter. A physical adapter connected to a powered switch or a second emulated
-Ethernet adapter inside VirtualBox can be used. The spare must have carrier but no
-configured IPv4 or global IPv6 address, default route, bridge/bond membership,
-or established TCP connections. Leave the main connection active. Disable
-automatic addressing for the spare in your network manager before configuring
-the demo; network-manager policy may otherwise bring it back up during the test.
-Use a local terminal for the first run.
+Start with a disposable demo host and two Ethernet interfaces: one for the main
+connection and one dedicated to the test. The spare can be a physical adapter
+connected to a powered switch or a second virtual Ethernet adapter in VirtualBox.
+It must have carrier, but no configured IPv4 or global IPv6 address, default
+route, bridge/bond membership, or established TCP connections.
 
-For VirtualBox, use Adapter 1 in NAT mode for the main connection and Adapter 2
-in Internal Network mode for the demo. Enable **Cable Connected** for both, and
-use an emulated Intel PRO/1000 adapter. Inside Linux, bring the second interface
-up without configuring IP addresses or a default route. Run the browser and
-commands inside the guest. The demo toggles only the guest's secondary interface;
-it does not change the host's network adapters. Take a VM snapshot before installing.
+Leave the main connection active and turn off automatic addressing for the
+spare in your network manager. Otherwise, the network manager may bring it back
+up during the test. Use a local terminal for your first run.
+
+In VirtualBox, set Adapter 1 to NAT for the main connection and Adapter 2 to
+Internal Network for the test. Enable **Cable Connected** for both and use an
+emulated Intel PRO/1000 adapter. Inside Linux, bring the spare up without assigning
+an IP address or default route. Take a VM snapshot before installing.
+
+You can run the browser and commands inside the guest, or forward the console
+through SSH as described below. The test changes only the guest's spare
+interface; the host's adapters stay untouched.
 
 1. Clone this repository. Add the vendor's signed **7.x** APT repository using
    the [official NetXMS Linux installation instructions](https://docs.netxms.org/admin/7.0/installation/linux/).
@@ -44,12 +53,12 @@ it does not change the host's network adapters. Take a VM snapshot before instal
    sudo bash install-demo.sh "$HOME/Downloads/nxmc-7.0.5.war"
    ```
 
-   The installer refuses existing NetXMS, SNMP, Tomcat, demo state and service
-   configuration. It installs packages without allowing their default services
-   to start, initializes a private SQLite database, and configures listeners
-   before starting `netxms-demo`, `snmp-demo`, and `tomcat10`.
-   An interrupted install may leave packages or state behind: inspect the error
-   and rebuild the disposable host rather than deleting guards or rerunning blindly.
+   The installer expects a clean host and stops if it finds an existing NetXMS,
+   SNMP, Tomcat, or demo configuration. It keeps the default package services
+   stopped while it creates the private SQLite database and configures the
+   listeners. It then starts `netxms-demo`, `snmp-demo`, and `tomcat10`.
+   If installation is interrupted, check the error and rebuild the disposable
+   host. Do not remove the checks just to force another installation attempt.
 
 4. Wait for the services to start, discover actual SNMP indices, and select names:
 
@@ -59,10 +68,11 @@ it does not change the host's network adapters. Take a VM snapshot before instal
    sudo python3 demo.py credentials
    ```
 
-   Replace both interface names with your own. Both must report SNMP status `1`.
-   Discovery maps IF-MIB `ifName` to SNMP indices instead of assuming the kernel
-   index is identical. Configure again after replacing an adapter or changing indices.
-   Reconfiguration updates the demo's tagged metrics and existing dashboard.
+   Replace both example names with your own. Both interfaces must report SNMP
+   status `1` (up). Discovery matches IF-MIB `ifName` values to the SNMP indices;
+   those indices are not assumed to match the kernel indices. Run configuration
+   again after replacing an adapter or changing its index. This updates the
+   existing demo metrics and dashboard.
 
 ## Run
 
@@ -74,16 +84,18 @@ Interface Demo**, then run:
 sudo python3 demo.py run
 ```
 
-The runner checks fresh NetXMS samples and the alarm state at every phase. It
-registers an independent four-minute systemd restore timer before disabling
-the spare, holds it down for 45 seconds, restores it, and verifies recovery.
-`--hold 20` through `--hold 90` overrides the hold time. Concurrent runs are refused.
-An existing active recovery timer also blocks a new run until it is handled.
-Ctrl+C and SIGTERM trigger immediate recovery; the independent timer also covers
-process termination. The recovery helper checks interface name, MAC and kernel
-index before changing anything. A removed/replaced adapter requires manual recovery.
+The runner checks fresh NetXMS readings and the alarm state at each phase.
+Before disabling the spare, it schedules a separate four-minute systemd recovery
+timer. It then holds the interface down for 45 seconds, restores it, and checks
+recovery. You can choose a hold time between 20 and 90 seconds with `--hold`.
 
-Verified phase results from the Debian/VirtualBox live run:
+Only one test can run at a time. An active recovery timer also blocks another
+run until it has been handled. Ctrl+C and SIGTERM trigger immediate recovery;
+the separate timer provides a fallback if the process is terminated. Before
+changing the interface, the recovery helper checks its name, MAC address, and
+kernel index. If the adapter was removed or replaced, it needs manual recovery.
+
+These were the results from our live Debian/VirtualBox test:
 
 | Phase | Secondary ifOperStatus | Main link | Secondary alarm |
 | --- | --- | --- | --- |
@@ -91,18 +103,23 @@ Verified phase results from the Debian/VirtualBox live run:
 | Secondary disabled | 2 (down) | Up | Outstanding |
 | Recovered | 1 (up) | Up | Cleared |
 
-The runner writes `/var/lib/netxms-snmp-demo/test-results.json`, including
-timestamps and observed values. A failed/stale poll or missing alarm fails the
-test. Only a completed live run with `passed: true` constitutes evidence.
+The runner saves timestamps and observed values to
+`/var/lib/netxms-snmp-demo/test-results.json`. Stale or failed polls and missing
+alarms cause the test to fail. Check that the live run finishes with
+`passed: true`; starting the script alone does not establish a successful test.
 
 ## Private state and troubleshooting
 
-All credentials, machine-specific configuration, database, versions, initialization
-logs and generated results live in **`/var/lib/netxms-snmp-demo`**, outside the clone.
-Credentials and results are readable only by root. The NetXMS daemon runs as a
-dedicated service account with access to its configuration and database. Credentials
-are stored as protected local files, not encrypted at rest. Keep screenshots and
-output outside the repository as well; never commit the state directory.
+The demo keeps its credentials, machine-specific settings, database, version
+records, setup logs, and generated results in **`/var/lib/netxms-snmp-demo`**,
+outside the repository. Credentials and results are readable only by root.
+NetXMS runs under a dedicated service account with access to its configuration
+and database. The credential files have restricted permissions, but are not
+encrypted at rest.
+
+Never commit that state directory. Keep raw output and new captures outside the
+repository while working. The selected screenshots in [`evidence/linux/`](../evidence/linux/)
+were checked before sharing.
 
 SNMPv2c is read-only on `127.0.0.1:161`; NetXMS and its API bind to loopback,
 and Tomcat binds to `127.0.0.1:4788`. No firewall ports need opening. The NetXMS
@@ -122,13 +139,16 @@ sudo systemctl list-timers 'netxms-demo-restore-*'
 sudo ss -lntup
 ```
 
-If interrupted, confirm the spare is up with `ip link show`, or manually run
-`sudo ip link set dev YOUR_SECONDARY up`. Preserve the recovery timer if automatic
-restoration failed. Configuration and runtime errors are intentionally visible;
-the test does not substitute simulated values. SNMP `sysUpTime.0` measures agent
-reachability, not ICMP availability; an observer on the host cannot report its own
-power loss in real time. Alarm events come from polling, not traps. SQLite and
-SNMPv2c here are for a local classroom demo.
+After an interrupted run, use `ip link show` to confirm that the spare is up.
+If needed, restore it with `sudo ip link set dev YOUR_SECONDARY up`. Leave the
+recovery timer in place if automatic restoration failed. Check the reported
+errors before trying again; the test uses real readings throughout.
+
+We use SNMP `sysUpTime.0` to check that the agent responds. It is not a ping test,
+and a monitor on the same host cannot report its own power loss in real time.
+NetXMS generates the alarm events from polling rather than SNMP traps. SQLite
+and unencrypted SNMPv2c fit this local classroom demo; they do not make it a
+complete production deployment.
 
 To stop the demo: `sudo systemctl disable --now netxms-demo snmp-demo tomcat10`.
 Keep the installed server and WAR versions matched when updating.
@@ -140,20 +160,23 @@ python3 -m unittest discover -s linux -p 'test_*.py' -v  # from repository root
 bash -n linux/install-demo.sh
 ```
 
-These cover route/connection safeguards, identity changes, fresh samples, alarm
-transitions, and restoration after a failed down-phase check. They do not replace
-a clean install or live interface test.
+These checks cover routing and connection safeguards, adapter identity changes,
+fresh samples, alarm transitions, and recovery after a failed down-phase check.
+Run them when changing the scripts, and use a live interface test to confirm
+that the complete setup still works.
 
-## Container / spare-link notes
+## Other environments
 
-Two adapter cases the guard accepts beyond the usual cable:
+There are two details to keep in mind when using a different adapter or a shared
+host:
 
-- A WWAN adapter reports `operstate UNKNOWN` while carrier is up. `guard()`
-  therefore accepts `UNKNOWN` when `/sys/class/net/<if>/carrier` is `1`; a real
-  Ethernet adapter still has to be operationally `UP`.
+- Some adapters, such as WWAN devices, can report `operstate UNKNOWN` while
+  carrier is up. `guard()` accepts `UNKNOWN` when
+  `/sys/class/net/<if>/carrier` is `1`. The usual Ethernet case is `UP`.
 - If port 8000 is already taken (common on shared or host-networked hosts),
   the WebAPI port can be changed in `netxmsd.conf`; `demo.py` reads it from
   there, and `NXMC_PORT` overrides it for one run.
 
-Neither changes the console: Tomcat keeps `NXMC_SERVER` and the NetXMS server
-port, which is not the WebAPI port.
+Changing the WebAPI port does not change the console's server connection.
+Tomcat still uses `NXMC_SERVER` and the NetXMS server port, which is separate
+from the WebAPI port.

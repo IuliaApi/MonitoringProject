@@ -1,5 +1,12 @@
-# Scripts
+# Project scripts
 
-We’ll put our setup and test scripts here. We plan to add a script to check that the laptop responds to SNMP and one to test the secondary link going down and coming back up.
+We originally planned to keep the scripts here. As the project developed, we
+split them by platform so each setup would be easier to follow:
 
-Example config files will go in `config/`. Test output and screenshots go in `evidence/`.
+- [`windows/`](../windows/) contains the PowerShell setup and demo scripts.
+- [`linux/`](../linux/) contains the Bash installer, Python demo, and tests.
+- [`access/`](../access/) contains scripts for connecting to the remote demo.
+
+Example configuration is in [`config/`](../config/), and selected screenshots
+are in [`evidence/`](../evidence/). Credentials and generated test results stay
+outside the repository.
