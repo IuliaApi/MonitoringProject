@@ -1,0 +1,20 @@
+# Access to the demo box
+
+Two commands: `setup` once, then `connect` whenever you want in.
+
+- **Windows:** double-click `windows\setup.cmd`, then `windows\connect.cmd`
+- **Linux:** `bash linux/setup.sh`, then `bash linux/connect.sh`
+
+`setup` installs cloudflared if missing, creates a key at `~/.ssh/webmon_key`,
+pins the host keys, and prints one line. Send that line back so it can be
+authorised — it is your public key, safe to share.
+
+`connect` opens the console in your browser and keeps a tunnel open; press
+Ctrl+C when done.
+
+Host-key fingerprint to eyeball: `SHA256:YMHd+GfGJYIE8L4TenI4KsZUic8dMR5Jk5xTe5HeMP0</br>`
+
+Credentials for the console: `admin` / `demo123`.
+
+If a local port is busy the scripts pick another one themselves — nothing to
+configure.
