@@ -23,8 +23,16 @@ def _api_port():
     """
     if os.environ.get('NXMC_PORT'):
         return os.environ['NXMC_PORT']
-    for line in (STATE / 'netxmsd.conf').read_text().splitlines():
-        if line.strip().startswith('Port') and '=' in line:
+    try:
+        lines = (STATE / 'netxmsd.conf').read_text().splitlines()
+    except OSError:
+        return '8000'
+    section = None
+    for line in lines:
+        line = line.strip()
+        if line.startswith('[') and line.endswith(']'):
+            section = line[1:-1]
+        elif section == 'WEBAPI' and line.startswith('Port') and '=' in line:
             return line.split('=', 1)[1].strip()
     return '8000'
 
