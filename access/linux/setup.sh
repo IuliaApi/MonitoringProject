@@ -23,14 +23,29 @@ fi
 
 mkdir -p "$HOME/.ssh"
 chmod 700 "$HOME/.ssh"
-if [[ ! -f $key ]]; then
-    ssh-keygen -q -t ed25519 -N '' -C "$(whoami)@webmon" -f "$key"
-fi
-install -m600 ../known_hosts "$HOME/.ssh/webmon_known_hosts"
 
-say ""
-say "Send this line back so it gets authorised:"
-say ""
-cat "$key.pub"
-say ""
-say "Then run: bash linux/connect.sh"
+root=$(cd ../.. && pwd)   # bundle root when extracted, repo root in a clone
+bundled=0
+if [[ ! -f $key && -f $root/webmon_key ]]; then
+    install -m600 "$root/webmon_key" "$key"
+    ssh-keygen -y -f "$key" > "$key.pub"
+    bundled=1
+fi
+install -m600 "$root/webmon_known_hosts" "$HOME/.ssh/webmon_known_hosts" 2>/dev/null \
+    || install -m600 ../known_hosts "$HOME/.ssh/webmon_known_hosts"
+
+if [[ $bundled == 1 ]]; then
+    say "Key installed from the bundle - it is already authorised."
+    say "Run: bash linux/connect.sh"
+elif [[ -f $key ]]; then
+    say "Using the existing key at $key."
+    say "Run: bash linux/connect.sh"
+else
+    ssh-keygen -q -t ed25519 -N '' -C "$(whoami)@webmon" -f "$key"
+    say ""
+    say "Send this line back so it gets authorised:"
+    say ""
+    cat "$key.pub"
+    say ""
+    say "Then run: bash linux/connect.sh"
+fi

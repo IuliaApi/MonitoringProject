@@ -1,8 +1,11 @@
-# One-time setup: ssh, cloudflared, key, pinned host keys. Prints the public key.
+# One-time setup: ssh, cloudflared, key, pinned host keys.
+# Uses the key shipped in the bundle when present; otherwise mints one and
+# prints it for authorisation (repo-clone path).
 $ErrorActionPreference = 'Stop'
 Set-Location $PSScriptRoot
 $ssh = Join-Path $env:USERPROFILE '.ssh'
 $key = Join-Path $ssh 'webmon_key'
+$root = (Resolve-Path ..\..).Path
 
 if (-not (Get-Command ssh -ErrorAction SilentlyContinue)) {
     Write-Host 'Installing the OpenSSH client (admin prompt follows)...'
@@ -21,17 +24,35 @@ if (-not (Get-Command cloudflared -ErrorAction SilentlyContinue)) {
 }
 
 New-Item -ItemType Directory -Force $ssh | Out-Null
-if (-not (Test-Path $key)) {
-    ssh-keygen -q -t ed25519 -N '""' -C "$env:USERNAME@webmon" -f $key
+$bundled = $false
+if (-not (Test-Path $key) -and (Test-Path (Join-Path $root 'webmon_key'))) {
+    Copy-Item (Join-Path $root 'webmon_key') $key
+    ssh-keygen -y -f $key | Set-Content "$key.pub"
+    $bundled = $true
 }
-Copy-Item ..\known_hosts (Join-Path $ssh 'webmon_known_hosts') -Force
+if (Test-Path (Join-Path $root 'webmon_known_hosts')) {
+    Copy-Item (Join-Path $root 'webmon_known_hosts') (Join-Path $ssh 'webmon_known_hosts') -Force
+} else {
+    Copy-Item ..\known_hosts (Join-Path $ssh 'webmon_known_hosts') -Force
+}
 icacls $key /inheritance:r /grant:r "$($env:USERNAME):R" | Out-Null
 
-Write-Host ''
-Write-Host 'Send this line back so it gets authorised:'
-Write-Host ''
-Get-Content "$key.pub" | Tee-Object -Variable pub | Out-Host
-$pub | Set-Clipboard
-Write-Host ''
-Write-Host '(already copied to the clipboard)'
-Write-Host 'Then double-click windows\connect.cmd'
+if ($bundled) {
+    Write-Host ''
+    Write-Host 'Key installed from the bundle - it is already authorised.'
+    Write-Host 'Double-click windows\connect.cmd'
+} elseif (Test-Path $key) {
+    Write-Host ''
+    Write-Host "Using the existing key at $key."
+    Write-Host 'Double-click windows\connect.cmd'
+} else {
+    ssh-keygen -q -t ed25519 -N '""' -C "$env:USERNAME@webmon" -f $key
+    Write-Host ''
+    Write-Host 'Send this line back so it gets authorised:'
+    Write-Host ''
+    Get-Content "$key.pub" | Tee-Object -Variable pub | Out-Host
+    $pub | Set-Clipboard
+    Write-Host ''
+    Write-Host '(already copied to the clipboard)'
+    Write-Host 'Then double-click windows\connect.cmd'
+}

@@ -5,9 +5,11 @@ Two commands: `setup` once, then `connect` whenever you want in.
 - **Windows:** double-click `windows\setup.cmd`, then `windows\connect.cmd`
 - **Linux:** `bash linux/setup.sh`, then `bash linux/connect.sh`
 
-`setup` installs cloudflared if missing, creates a key at `~/.ssh/webmon_key`,
-pins the host keys, and prints one line. Send that line back so it can be
-authorised — it is your public key, safe to share.
+`setup` installs cloudflared if missing and puts the bundle's key at
+`~/.ssh/webmon_key`, pinned host keys included — that key is already authorised,
+so there is nothing to send back. Only when you run the scripts from a repo
+clone (no key in the bundle) does it mint a key and print one line for you to
+send.
 
 `connect` opens the console in your browser and keeps a tunnel open; press
 Ctrl+C when done.
