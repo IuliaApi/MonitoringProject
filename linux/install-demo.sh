@@ -32,7 +32,8 @@ chmod 755 /usr/sbin/policy-rc.d
 DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
     "netxms-server=$version" "netxms-dbdrv-sqlite3=$version" snmpd snmp \
     python3 iproute2 tomcat10 default-jre-headless
-systemctl disable --now netxms-server snmpd tomcat10
+# netxms-agent is a server-package dependency; keep its default listener disabled too.
+systemctl disable --now netxms-server netxms-agent snmpd tomcat10
 install -d -m 755 /usr/local/libexec/netxms-snmp-demo
 install -m 644 "$script_dir/restore-interface.py" /usr/local/libexec/netxms-snmp-demo/restore-interface.py
 useradd --system --home-dir "$state/server" --shell /usr/sbin/nologin netxms-demo
@@ -85,7 +86,7 @@ Description=Loopback read-only SNMP demo agent
 After=network.target
 [Service]
 Type=simple
-ExecStart=/usr/sbin/snmpd -f -Lo -C -c $state/snmpd.conf
+ExecStart=/usr/sbin/snmpd -f -Lo -C -I -smux -c $state/snmpd.conf
 Restart=on-failure
 UMask=0077
 ProtectSystem=strict

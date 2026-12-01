@@ -5,9 +5,11 @@ Native NetXMS 7.0.x, Net-SNMP, SQLite and the NetXMS web console on one
 This mirrors the Windows demo: ten-second polling, host SNMP availability,
 main/secondary interface status, alarms, a chart, and recent events.
 
-This package has offline regression coverage; installation and the live
-interface cycle still need validation on a Linux demo machine. Do not present
-the example phase table below as captured evidence.
+Live validation passed on Debian 12.15 with NetXMS 7.0.5, Net-SNMP 5.9.3,
+and Tomcat 10.1.60 in VirtualBox (one virtual CPU and 3 GB RAM). The secondary
+interface changed `1 -> 2 -> 1`, its alarm raised and cleared, and the main link
+stayed up. All 13 offline regression checks also passed on Debian. The installer
+also targets Ubuntu 24.04; that path has not yet been live validated.
 
 ## Install
 
@@ -39,7 +41,7 @@ it does not change the host's network adapters. Take a VM snapshot before instal
 3. From `linux/`, run (replace the version with the selected release):
 
    ```bash
-   sudo bash install-demo.sh "$HOME/Downloads/nxmc-7.0.4.war"
+   sudo bash install-demo.sh "$HOME/Downloads/nxmc-7.0.5.war"
    ```
 
    The installer refuses existing NetXMS, SNMP, Tomcat, demo state and service
@@ -81,7 +83,7 @@ Ctrl+C and SIGTERM trigger immediate recovery; the independent timer also covers
 process termination. The recovery helper checks interface name, MAC and kernel
 index before changing anything. A removed/replaced adapter requires manual recovery.
 
-Expected results:
+Verified phase results from the Debian/VirtualBox live run:
 
 | Phase | Secondary ifOperStatus | Main link | Secondary alarm |
 | --- | --- | --- | --- |
@@ -104,6 +106,9 @@ output outside the repository as well; never commit the state directory.
 
 SNMPv2c is read-only on `127.0.0.1:161`; NetXMS and its API bind to loopback,
 and Tomcat binds to `127.0.0.1:4788`. No firewall ports need opening. The NetXMS
+package's default server and agent services remain disabled; the dedicated demo
+services handle monitoring. Net-SNMP's unused SMUX module is disabled to prevent
+an additional TCP listener on port 199. The NetXMS
 API is configured according to the [vendor API reference](https://www.netxms.org/documentation/adminguide/rest-api.html).
 For a VPS console, forward the web port over your existing authenticated SSH connection:
 `ssh -L 4788:127.0.0.1:4788 user@your-host`, then use the local console URL.
