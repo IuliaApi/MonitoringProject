@@ -18,6 +18,9 @@ use it, then press Ctrl+C to close the tunnel when you finish.
 After signing in, select **Dashboards → Linux SNMP Interface Demo** in the
 left sidebar. The console's initial view may be blank until you select the
 dashboard. It shows the live SNMP indicators, interface history, and alarms.
+See the [live Debian evidence](../evidence/remote-debian/) for the SSH
+connection and dashboard captures.
+
 If the browser does not open, use the console URL printed by `connect` while
 its terminal is still running.
 

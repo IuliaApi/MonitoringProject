@@ -17,23 +17,27 @@ clears it after the interface comes back up. NetXMS checks the SNMP values every
 - Sam Wilson — 2216511
 - Matthew Pietracupa — 2389418
 
-## Run the project
+## Live demo over SSH
 
-Choose the guide for what you want to do:
+The presentation uses the team's remote Debian 12 demo, which runs in a Docker
+environment. The [access scripts](access/) open an SSH tunnel to the live
+NetXMS console. After signing in, select **Dashboards → Linux SNMP Interface
+Demo**. The [live captures](evidence/remote-debian/) show the SSH connection,
+the dashboard, and the complete interface failure and recovery.
 
-- [Windows setup and demo](windows/): install and run the monitoring stack on a
-  Windows 11 PC.
-- [Linux setup and demo](linux/): install and run it on a clean Linux host. We
-  validated Debian 12.15 in VirtualBox; Ubuntu 24.04 still needs a live test.
-- [Connect to the remote demo](access/): use the access scripts to open the
-  existing demo console through an SSH tunnel.
+## Local installation
+
+- [Windows setup and demo](windows/) runs the monitoring stack on a Windows 11 PC.
+- [Linux setup and demo](linux/) covers a clean Linux installation. The earlier
+  local validation used Debian 12.15 in VirtualBox. Ubuntu 24.04 still needs a
+  live test.
 
 The `linux/` folder contains the monitoring implementation. The separate
 `access/linux/` folder contains connection scripts for someone using a Linux
 computer.
 
 Our original plan used Docker on a Debian VPS to monitor a separate laptop.
-The native demos described above became our reproducible setup. The initial
+The implemented demos poll SNMP on the same system as NetXMS. The initial
 plan is still available in [`docs/plan/`](docs/plan/).
 
 ## Results and presentation
@@ -42,10 +46,11 @@ The Windows guide records a successful up, down, and recovery test. Our local
 Debian test also passed: the secondary interface changed from `1` (up) to `2`
 (down) and back to `1`, its alarm raised and cleared, and the main link stayed up.
 
-The [VirtualBox screenshots](evidence/linux/) show all three phases of our
-local Debian test. The [final PowerPoint](slides/Availability-Monitoring-Windows-Linux.pptx)
-explains both implementations and shows the same phases from the remote
-Debian demo accessed over SSH.
+The remote Debian run showed the same sequence on its spare WWAN interface
+while the main Wi-Fi link stayed up. The
+[final PowerPoint](slides/Availability-Monitoring-Windows-Linux.pptx) uses the
+remote demo captures. The [VirtualBox screenshots](evidence/linux/) document
+the earlier local validation.
 
 ## Repository layout
 

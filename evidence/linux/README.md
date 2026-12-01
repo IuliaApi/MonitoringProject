@@ -1,4 +1,4 @@
-# Linux live validation screenshots
+# Local VirtualBox validation screenshots
 
 We took these screenshots during our Debian 12.15 VirtualBox test on November
 30, 2026 (Toronto time). The demo used NetXMS 7.0.5 and Net-SNMP 5.9.3.
@@ -13,8 +13,9 @@ Together, the captures show the secondary interface going down and recovering
 while the main link stays up. They come from our local Linux demo. The Windows
 and remote webmon setups have their own documentation.
 
-The [final PowerPoint](../../slides/Availability-Monitoring-Windows-Linux.pptx)
-shows the same test on the remote Debian host over SSH.
+The [remote Debian evidence](../remote-debian/) shows the SSH connection and
+the dashboard captures used in the
+[final PowerPoint](../../slides/Availability-Monitoring-Windows-Linux.pptx).
 Credentials, machine-specific configuration, and raw test results stay outside
 the repository.
 

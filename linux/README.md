@@ -8,7 +8,11 @@ The dashboard checks the SNMP agent and two network interfaces every 10 seconds.
 During the test, we disable a spare interface, watch its alarm appear, then
 restore it and check that the alarm clears. The main connection stays active.
 
-We tested this on Debian 12.15 in VirtualBox with one virtual CPU and 3 GB RAM,
+To view the team's running demo, use the [SSH access guide](../access/).
+The presentation shows that [remote Debian 12 demo](../evidence/remote-debian/),
+which runs in a Docker environment. This guide covers a local installation.
+
+We tested the local installer on Debian 12.15 in VirtualBox with one virtual CPU and 3 GB RAM,
 using NetXMS 7.0.5, Net-SNMP 5.9.3, and Tomcat 10.1.60. The secondary interface
 went from up (`1`) to down (`2`) and back to up (`1`), its alarm raised and cleared,
 and the main link stayed up. All 13 offline regression checks also passed on
